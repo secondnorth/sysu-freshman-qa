@@ -190,10 +190,34 @@ function answer(q) {
   return faqHtml(hits[0].f) + (more.length ? `<p class="note">你可能还想问：</p>${chips(more.map(h => h.f.q))}` : '');
 }
 
+// GitHub Pages 和本地文件没有中转服务，不显示 AI
+const AI_ON = !location.hostname.endsWith('github.io') && location.protocol !== 'file:';
+let asking = 0; // 防止上一个问题的回答盖住下一个
+
 function ask(q) {
   q = q.trim(); if (!q) return;
   $('q').value = q;
-  $('answer').innerHTML = `<div class="card">${answer(q)}</div>`;
+  const html = answer(q), missed = html.startsWith('<h3>这个还没收录');
+  const id = ++asking;
+  $('answer').innerHTML = `<div class="card">${html}</div>` + (AI_ON ? '<div id="ai" aria-live="polite"></div>' : '');
+  if (!AI_ON) return;
+  if (missed) askAI(q, id);
+  else {
+    $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问 AI</button></div>';
+    $('ai').querySelector('button').onclick = () => askAI(q, id);
+  }
+}
+
+async function askAI(q, id) {
+  const show = html => { if (id === asking) $('ai').innerHTML = `<div class="card">${html}</div>`; };
+  show('<p>AI 正在想……</p>');
+  let r;
+  try {
+    const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.slice(0, 200) }) });
+    r = await res.json();
+  } catch { r = {}; }
+  show(r.a ? `<h3>AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p><p class="note">由智谱 AI 根据本站资料生成，可能有错。分数和日期请以上面的表格、来源为准。</p>`
+    : `<p>${esc(r.error || 'AI 没连上，过一会儿再试。')}</p>`);
 }
 
 /* ---------- 分数线页 ---------- */
@@ -232,6 +256,7 @@ fill($('prov'), PROVS); drawScores();
 
 $('form').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); });
 ['prov', 'kl', 'type'].forEach(id => $(id).addEventListener('change', drawScores));
+$('ai-tip').hidden = !AI_ON;
 $('p-rank').addEventListener('input', drawRank); drawRank();
 $('g-kl').addEventListener('change', drawGoal); $('g-major').addEventListener('change', drawGoal); drawGoal();
 document.addEventListener('click', e => {
