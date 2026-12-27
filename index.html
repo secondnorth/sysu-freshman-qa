@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中大新生问答（非官方）</title>
+<meta name="description" content="给中山大学新生和家长的快速问答：分数线、学费、校区、转专业。非官方，内容整理自中大本科招生网。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23005a32'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white'>问</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>中大新生问答</h1>
+  <p>非官方整理，内容来自<a href="https://admission.sysu.edu.cn/" target="_blank" rel="noopener">中山大学本科招生网</a></p>
+  <nav aria-label="栏目">
+    <a href="#ask">问答</a><a href="#score">分数线</a><a href="#campus">学费和校区</a>
+  </nav>
+</header>
+
+<main>
+  <section id="p-ask">
+    <form id="form" role="search">
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="输入你的问题" placeholder="比如：广东物理类 640 分能上吗">
+      <button>问</button>
+    </form>
+    <div id="chips"></div>
+    <div id="answer" aria-live="polite"></div>
+    <h2>大家常问</h2>
+    <div id="faq"></div>
+  </section>
+
+  <section id="p-score" hidden>
+    <div class="filters">
+      <label>省份<select id="prov"></select></label>
+      <label>科类<select id="kl"></select></label>
+      <label>类型<select id="type"></select></label>
+    </div>
+    <div id="lines"></div>
+    <div id="majors"></div>
+    <p class="note">2026 年的录取分数官网还没放出来（截至 2026-12-27），先看 2025 和 2024 年。每年题目难度不同，<b>看位次比看分数靠谱</b>。</p>
+  </section>
+
+  <section id="p-campus" hidden>
+    <h2>一年要花多少</h2>
+    <table>
+      <tr><th>项目</th><th class="n">元 / 年</th></tr>
+      <tr><td>文史、经管、法学、新闻</td><td class="n">6060</td></tr>
+      <tr><td>理工科、外语、心理学</td><td class="n">6850</td></tr>
+      <tr><td>医学、药学、护理</td><td class="n">7660</td></tr>
+      <tr><td>软件工程</td><td class="n">8000</td></tr>
+      <tr><td>智慧农业、生态修复学</td><td class="n">5480</td></tr>
+      <tr><td>音乐表演</td><td class="n">10000</td></tr>
+      <tr><td>住宿费</td><td class="n">600～1600</td></tr>
+    </table>
+    <p class="note">双学位等项目以各省招生目录为准。来源：<a href="https://admission.sysu.edu.cn/zsw/zsjh.html" target="_blank" rel="noopener">2026 年招生计划</a>、<a href="https://admission.sysu.edu.cn/f/newsCenter/article/8b565b6ba01a4d568cf370680f8338d4" target="_blank" rel="noopener">招生章程</a></p>
+    <h2>专业在哪个校区</h2>
+    <p>大一都在广州南校园，大二起去专业所在校区。</p>
+    <div id="campuses"></div>
+    <p class="note">来源：<a href="https://admission.sysu.edu.cn/f/newsCenter/article/7959b7ca56284808a263fc8b9b71f013" target="_blank" rel="noopener">2026 年本科招生专业</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>招办电话 <a href="tel:02084110558">020-84110558</a></p>
+  <p>本站不是中山大学官方网站，仅供参考，报考和入学请以学校及各省考试院公布的信息为准。</p>
+</footer>
+<script src="data/scores.js"></script>
+<script src="data/campus.js"></script>
+<script src="data/faq.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
