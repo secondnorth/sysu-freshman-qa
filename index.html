@@ -13,7 +13,7 @@
   <h1>中大新生问答</h1>
   <p>非官方整理，内容主要来自<a href="https://admission.sysu.edu.cn/" target="_blank" rel="noopener">中山大学本科招生网</a></p>
   <nav aria-label="栏目">
-    <a href="#ask">问答</a><a href="#score">分数线</a><a href="#rank">排名换算</a><a href="#campus">学费和校区</a>
+    <a href="#ask">问答</a><a href="#score">分数线</a><a href="#rank">排名换算</a><a href="#plan">培养方案</a><a href="#campus">学费和校区</a>
   </nav>
 </header>
 
@@ -72,6 +72,14 @@
     </div></details>
   </section>
 
+  <section id="p-plan" hidden>
+    <div class="filters goal">
+      <label>学院<select id="c-col"></select></label>
+      <label>专业<select id="c-major"></select></label>
+    </div>
+    <div id="c-out" aria-live="polite"></div>
+  </section>
+
   <section id="p-campus" hidden>
     <h2>一年要花多少</h2>
     <table>
@@ -104,5 +112,6 @@
 <script src="data/faq.js"></script>
 <script src="rank.js"></script>
 <script src="app.js"></script>
+<script src="plan.js"></script>
 </body>
 </html>

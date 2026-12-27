@@ -201,6 +201,10 @@ let asking = 0; // 防止上一个问题的回答盖住下一个
 function ask(q) {
   q = q.trim(); if (!q) return;
   $('q').value = q;
+  if (isPlanQ(q)) return askPlan(q);
+  showAnswer(q);
+}
+function showAnswer(q) {
   const html = answer(q), missed = html.startsWith('<h3>这个还没收录');
   const id = ++asking;
   $('answer').innerHTML = `<div class="card">${html}</div>` + (AI_ON ? '<div id="ai" aria-live="polite"></div>' : '');
@@ -210,6 +214,16 @@ function ask(q) {
     $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问 AI</button></div>';
     $('ai').querySelector('button').onclick = () => askAI(q, id);
   }
+}
+
+// 问某个专业学什么课，查培养方案；没提到专业就按普通问题答
+async function askPlan(q) {
+  const id = ++asking;
+  let ids = [];
+  try { await loadCurr(); ids = findPlans(q, findMajor(q)); } catch { /* 没加载出来就走普通问答 */ }
+  if (id !== asking) return;
+  if (ids.length) $('answer').innerHTML = `<div class="card">${planAnswerHtml(ids)}</div>`;
+  else showAnswer(q);
 }
 
 async function askAI(q, id) {
@@ -249,7 +263,7 @@ function drawScores() {
 
 /* ---------- 初始化 ---------- */
 
-$('chips').innerHTML = chips(['广东多少分能上', '广东专业组怎么分的', '大一在哪个校区', '学费多少', '能转专业吗', '深圳中学校排300能上吗', '计算机在哪个校区', '家里困难怎么办']);
+$('chips').innerHTML = chips(['广东多少分能上', '广东专业组怎么分的', '大一在哪个校区', '学费多少', '能转专业吗', '计算机要学什么课', '深圳中学校排300能上吗', '计算机在哪个校区', '家里困难怎么办']);
 $('faq').innerHTML = [...new Set(FAQ.map(f => f.c))].map(c => `<p class="cat">${c}</p>` +
   FAQ.filter(f => f.c === c).map(f => `<details><summary>${f.q}</summary><div><p>${f.a}</p>${srcHtml(f.s)}</div></details>`).join('')).join('');
 $('campuses').innerHTML = ['广州校区南校园', '广州校区东校园', '广州校区北校园', '珠海校区', '深圳校区'].map(c =>
@@ -266,9 +280,10 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-prov]'); if (a) { $('prov').value = a.dataset.prov; drawScores(); }
 });
 function route() {
-  const id = ['ask', 'score', 'rank', 'campus'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ask';
+  const id = ['ask', 'score', 'rank', 'plan', 'campus'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ask';
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'p-' + id; });
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (id === 'plan') openPlans();
   scrollTo(0, 0);
 }
-addEventListener('hashchange', route); route();
+addEventListener('hashchange', route); addEventListener('DOMContentLoaded', route);
