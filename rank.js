@@ -81,7 +81,7 @@ function rankHtml(o) {
   const now = line('广东', 2026, o.kl), gs = groups('广东', o.kl, '普通录取');
   const v = [lo, hi].map(r => verdict((now[6] - r) / now[6], 'rank'));
   const sure = gs.filter(g => g[3] >= hi), maybe = gs.filter(g => g[3] >= lo && g[3] < hi);
-  return '<table>' + (c.city ? row('深圳市排名', '约 ' + [c.city].flat().map(rank).join('～')) : '') +
+  return '<table>' + (o.dept ? row('折算校排', '约 ' + (o.n2 > o.n ? span(rank(o.n), rank(o.n2), '') : rank(o.n))) : '') + (c.city ? row('深圳市排名', '约 ' + [c.city].flat().map(rank).join('～')) : '') +
     (o.from === 'prov' ? '' : row('广东省排名', '约 ' + span(rank(lo), rank(hi), ''))) +
     row('相当于 2026 年高考', score) + '</table>' +
     `<p>上中大：${v[0] === v[1] ? `<b>${v[0]}</b>` : `往好了算，<b>${v[0]}</b>；保守算，<b>${v[1]}</b>`}。2026 年广东${o.kl}最低 ${now[5]} 分，位次 ${rank(now[6])}。</p>` +
@@ -97,11 +97,19 @@ function readRange(text) {
 }
 
 function drawRank() {
-  const from = $('r-from').value, other = $('r-sch').value === 'other';
+  const pick = $('r-from').value, dept = pick === 'dept', from = dept ? 'school' : pick, other = $('r-sch').value === 'other';
   $('r-school').hidden = from !== 'school';
+  $('r-dept').hidden = !dept;
   document.querySelectorAll('#r-school .other').forEach(e => { e.hidden = !other; });
-  const [n, n2] = readRange($('r-n').value);
-  const h = rankHtml({ kl: $('r-kl').value, from, n, n2, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
+  let [n, n2] = readRange($('r-n').value), tip = '';
+  if (dept && n) {
+    const d = +$('r-d').value, g = +$('r-g').value;
+    if (!(d >= 1 && g >= 1)) tip = '再填级部人数和年级人数，按百分位折成校排。';
+    else if (d > g) tip = '级部人数不会比年级人数多，检查一下是不是填反了。';
+    else if (n2 > d) tip = '级部排名不会超过级部人数，检查一下。';
+    else [n, n2] = [n, n2].map(x => Math.max(1, Math.round(x / d * g)));
+  }
+  const h = tip ? `<p>${tip}</p>` : rankHtml({ kl: $('r-kl').value, from, n, n2, dept, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
   $('r-out').innerHTML = h ? `<div class="card">${h}</div>` : '';
 }
 
@@ -116,4 +124,55 @@ function rankAnswer(q, kl) {
   const n = +m[1], ks = kl ? [kl === 'sci' ? '物理类' : '历史类'] : ['物理类'];
   return `<h3>${isCity ? '深圳市排' : '深圳中学校排'} ${n} 名 · ${ks[0]}</h3>` + rankHtml({ kl: ks[0], from: isCity ? 'city' : 'school', n, school: 'sz' }) +
     (kl ? '' : '<p class="note">没说科类，先按物理类算。历史类请注明。</p>') + go;
+}
+
+/* ---------- 反过来：目标专业 → 省排、分数、市排、校排 ---------- */
+
+// 2026 年专业名 → 2025 年的叫法（只列改过名的）
+const OLD_NAME = {
+  '网络空间安全': '网络空间安全（含鸿网创新班）', '电子信息类': '电子信息类（含电子信息创新基地班）', '生物医学工程': '生物医学工程（含振声创新班）',
+  '临床医学（深圳）': '临床医学（含眼科创新班，深圳）', '工商管理类': '工商管理类（广州）', '旅游管理类（数智化方向）': '旅游管理类',
+  '工商管理（管理学、计算机双学士学位项目）': '工商管理（管理学、计算机双学士学位项目，广州）',
+};
+// 2026 年广东普通批能报的专业，g 是所在专业组，old 是 2025 年该专业的录取数据
+const goals = kl => groups('广东', kl, '普通录取').flatMap(g => GROUP2026[g[0]].m.map(m => ({
+  name: m[0], g, old: MAJORS['广东|' + kl].find(r => r[0] === (OLD_NAME[m[0]] || m[0])),
+})));
+
+// 从第 1 名往后试，[稳, 冲] = 保守算、乐观算还够线的最后一名；full 表示数据到头了仍然够线
+function lastRank(toProv, target, max) {
+  let safe = 0, reach = 0, end = 0;
+  for (let n = 1; n <= max; n++) {
+    const p = toProv(n);
+    if (!p) break;
+    end = n;
+    if (p[1] <= target) safe = n;
+    if (p[0] <= target) reach = n;
+  }
+  return { safe, reach, full: safe === end };
+}
+
+function goalHtml(kl, name) {
+  const { g, old } = goals(kl).find(x => x.name === name);
+  const target = old ? Math.min(old[3], g[3]) : g[3]; // 两年里取更难的
+  const say = r => r.full ? `前 ${rank(r.safe)} 名都够` : !r.reach ? '算不出来' : r.safe && tidy(r.safe) < tidy(r.reach) ? `稳 ${rank(tidy(r.safe))} 名，冲 ${rank(tidy(r.reach))} 名` : `前 ${rank(tidy(r.reach))} 名`;
+  const city = lastRank(n => cityToProv(kl, n), target, 15000);
+  const sz = lastRank(n => (szmsToProv(n, kl) || {}).range, target, 1250);
+  const row = (k, v) => `<tr><td>${k}</td><td class="n big wrap">${v}</td></tr>`;
+  return `<table>${row('广东省排名', `前 ${rank(target)} 名`)}${row('2026 年高考分', provToScore(kl, target) + ' 分')}${row('深圳市排名', say(city))}${row('深圳中学校排', say(sz))}</table>` +
+    `<p>${old ? `2025 年这个专业最低 ${old[2]} 分，${rank(old[3])} 名。` : ''}2026 年在 ${g[0]} 组，投档线 ${g[2]} 分，${rank(g[3])} 名。${old ? '按更难的那年算。' : ''}</p>` +
+    `<p class="note">${old ? '' : '2025 年没有单独的分数，只能按专业组投档线算，实际多半要更高。'}${sz.full && kl === '历史类' ? '深中历史类只有年级前 26 名有公开数据，再往后不清楚。' : ''}“稳”是保守算也够，“冲”是乐观算才够。市排、校排是估算，留点余量。</p>`;
+}
+
+function drawGoal() {
+  const kl = $('g-kl').value;
+  fill($('g-major'), goals(kl).map(x => x.name));
+  $('g-out').innerHTML = `<div class="card">${goalHtml(kl, $('g-major').value)}</div>`;
+}
+
+// 问答框里问“想上计算机要校排多少”
+function goalAnswer(x) {
+  const out = ['物理类', '历史类'].filter(k => !x.kl || isSci(k) === (x.kl === 'sci'))
+    .flatMap(k => goals(k).filter(m => x.major.test(m.name)).map(m => `<p class="cat">${k}</p><p><b>${m.name}</b></p>` + goalHtml(k, m.name)));
+  return out.length ? `<h3>要排多少名</h3>${out.join('')}<p class="note"><a href="#rank">去「排名换算」看别的专业</a></p>` : '<h3>这个专业 2026 年没在广东普通批招生</h3><p><a href="#rank">去「排名换算」看能报的专业</a></p>';
 }

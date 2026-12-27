@@ -173,7 +173,7 @@ const chips = (list, label = x => x) => `<div class="chips">${list.map(t => `<bu
 
 function answer(q) {
   const x = parse(q);
-  if (/校排|年级排|年级第|市排|全市/.test(q)) return rankAnswer(q, x.kl);
+  if (/校排|年级排|年级第|市排|全市/.test(q)) return x.major && !/\d/.test(q) ? goalAnswer(x) : rankAnswer(q, x.kl);
   if (/模考|一模|二模|三模|联考|月考|模拟考|调研考/.test(q)) return faqHtml(FAQ.find(f => f.q.startsWith('模考')));
   const special = /强基|综评|综合评价|怎么报|加分/.test(q);
   const asksScore = /多少分|几分|分数|录取线|最低分|位次|排名|分能|能上|能不能上|考得上|稳不稳|投档线/.test(q);
@@ -233,6 +233,7 @@ fill($('prov'), PROVS); drawScores();
 $('form').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); });
 ['prov', 'kl', 'type'].forEach(id => $(id).addEventListener('change', drawScores));
 $('p-rank').addEventListener('input', drawRank); drawRank();
+$('g-kl').addEventListener('change', drawGoal); $('g-major').addEventListener('change', drawGoal); drawGoal();
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ask]'); if (b) { ask(b.dataset.ask); $('q').scrollIntoView({ block: 'nearest' }); }
   const a = e.target.closest('[data-prov]'); if (a) { $('prov').value = a.dataset.prov; drawScores(); }
