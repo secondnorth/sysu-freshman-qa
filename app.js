@@ -220,7 +220,7 @@ async function askAI(q, id) {
     const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.slice(0, 200) }) });
     r = await res.json();
   } catch { r = {}; }
-  show(r.a ? `<h3>智谱 AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p>`
+  show(r.a ? `<h3>智谱 AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p><p class="src">来源：<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a></p>`
     : `<p>${esc(r.error || 'AI 没连上，过一会儿再试。')}</p>`);
 }
 
