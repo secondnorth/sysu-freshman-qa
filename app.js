@@ -171,12 +171,16 @@ function search(q) {
 const faqHtml = f => `<h3>${f.q}</h3><p>${f.a}</p>${srcHtml(f.s)}`;
 const chips = (list, label = x => x) => `<div class="chips">${list.map(t => `<button type="button" data-ask="${esc(t)}">${esc(label(t))}</button>`).join('')}</div>`;
 
+const ASKS_SCORE = /多少分|几分|分数|录取线|最低分|位次|排名|分能|能上|能不能上|考得上|稳不稳|投档线|校排|年级排|市排/;
+// 查表就能答的分数、排名问题，不给 AI 按钮
+const byTable = q => { const x = parse(q); return !!(x.rank || x.score) || ASKS_SCORE.test(q); };
+
 function answer(q) {
   const x = parse(q);
   if (/校排|年级排|年级第|市排|全市/.test(q)) return x.major && !/\d/.test(q) ? goalAnswer(x) : rankAnswer(q, x.kl);
   if (/模考|一模|二模|三模|联考|月考|模拟考|调研考/.test(q)) return faqHtml(FAQ.find(f => f.q.startsWith('模考')));
   const special = /强基|综评|综合评价|怎么报|加分/.test(q);
-  const asksScore = /多少分|几分|分数|录取线|最低分|位次|排名|分能|能上|能不能上|考得上|稳不稳|投档线/.test(q);
+  const asksScore = ASKS_SCORE.test(q);
   if (!special && !x.rank && !x.score && /专业组|分组|哪个组|哪一组|什么组|几个组|2[01]\d\s*组/.test(q)) return groupAnswer(q, x);
   if (!special && x.p && (asksScore || x.score || x.rank)) return scoreAnswer(x);
   if (!special && (asksScore || x.score || x.rank))
@@ -202,7 +206,7 @@ function ask(q) {
   $('answer').innerHTML = `<div class="card">${html}</div>` + (AI_ON ? '<div id="ai" aria-live="polite"></div>' : '');
   if (!AI_ON) return;
   if (missed) askAI(q, id);
-  else {
+  else if (!byTable(q)) {
     $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问智谱 AI</button></div>';
     $('ai').querySelector('button').onclick = () => askAI(q, id);
   }
