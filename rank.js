@@ -25,7 +25,7 @@ function szmsToProv(r, kl) {
   // 只有一条曲线时没有上下界，留 10% 余量；182 名以后只有一个推算点，余量逐渐放宽到 25%
   const rough = kl === '物理类' && r > 182;
   const w = est.length > 1 ? 0 : rough ? Math.min(0.25, 0.1 + 0.15 * Math.log(r / 182)) : 0.1;
-  return { range: [Math.min(...est) * (1 - w), Math.max(...est) * (1 + w)], rough };
+  return [Math.min(...est) * (1 - w), Math.max(...est) * (1 + w)];
 }
 
 // 省排 → 2026 年高考分
@@ -36,7 +36,7 @@ function provToScore(kl, r) {
   return null;
 }
 
-// 输入 {kl, from, n, school, s0, c0}，返回 {city, prov, note} 或 {msg}
+// 输入 {kl, from, n, school, s0, c0}，返回 {city, prov} 或 {msg}
 function convert(o) {
   const { kl, from, n } = o;
   if (!(n >= 1)) return { msg: '' };
@@ -47,15 +47,14 @@ function convert(o) {
   }
   if (o.school === 'sz') {
     const p = szmsToProv(n, kl);
-    if (p) return { prov: p.range, note: p.rough ? '年级 180 名以后公开数据很少，这个结果比较粗。' : '' };
+    if (p) return { prov: p };
     return { msg: kl === '历史类' ? '深中历史类只有年级前 26 名有公开数据。学校选「深圳其他高中」，填你上次联考的校排和市排，就能算。' : '年级 1250 名以后没有公开数据，不硬算。有市排的话，用市排来换。' };
   }
   if (!(o.s0 >= 1 && o.c0 >= 1)) return { msg: '再填上次深圳联考的校排和市排，用来定位你们学校在全市的位置。' };
   if (o.c0 < o.s0) return { msg: '市排不会比校排还靠前，检查一下是不是填反了。' };
   const city = Math.max(n, Math.round(n * o.c0 / o.s0)), prov = cityToProv(kl, city);
   if (!prov) return { msg: `市排大约 ${rank(city)} 名，太靠后了，再往下换算不准，不硬算。` };
-  const far = n / o.s0 > 2 || o.s0 / n > 2;
-  return { city, prov, note: far ? '这次校排和上次联考差得比较远，结果会偏得多一些。' : '' };
+  return { city, prov };
 }
 
 const tidy = r => { const u = r >= 10000 ? 500 : r >= 1000 ? 100 : r >= 100 ? 10 : 1; return Math.max(1, Math.round(r / u) * u); };
@@ -67,7 +66,7 @@ function convertRange(o) {
   if (!(o.n2 > o.n) || a.msg !== undefined) return a;
   const b = convert({ ...o, n: o.n2 });
   if (b.msg !== undefined) return b;
-  return { city: a.city && [a.city, b.city], prov: [a.prov[0], b.prov[1]], note: b.note || a.note };
+  return { city: a.city && [a.city, b.city], prov: [a.prov[0], b.prov[1]] };
 }
 
 function rankHtml(o) {
@@ -86,8 +85,7 @@ function rankHtml(o) {
     row('相当于 2026 年高考', score) + '</table>' +
     `<p>上中大：${v[0] === v[1] ? `<b>${v[0]}</b>` : `往好了算，<b>${v[0]}</b>；保守算，<b>${v[1]}</b>`}。2026 年广东${o.kl}最低 ${now[5]} 分，位次 ${rank(now[6])}。</p>` +
     (maybe.length ? `<p class="cat">在边缘，可以冲</p>${maybe.map(g => groupCard(g)).join('')}` : '') +
-    (sure.length ? `<p class="cat">够得着的专业组</p>${sure.map(g => groupCard(g)).join('')}` : '') +
-    `<p class="note">${c.note || ''}${exact ? '' : '这是估算，不是官方换算。'}一次考试也会有起伏，多看几次排名更稳。</p>`;
+    (sure.length ? `<p class="cat">够得着的专业组</p>${sure.map(g => groupCard(g)).join('')}` : '');
 }
 
 // “300-500”“300～500”“300到500” → [300, 500]；只有一个数就是 [300, 300]
@@ -117,13 +115,12 @@ function drawRank() {
 function rankAnswer(q, kl) {
   const m = q.match(/(?:校排|年级排|年级第|市排|全市)\D{0,6}(\d{1,5})/) || q.match(/(\d{1,5})\s*名/);
   const isCity = /市排|全市/.test(q), sz = /深中|深圳中学/.test(q);
-  const go = '<p class="note"><a href="#rank">去「排名换算」自己填</a></p>';
+  const go = '<p><a href="#rank">去「排名换算」自己填</a></p>';
   const otherCity = isCity && /广州|东莞|佛山|珠海|惠州|中山市|汕头/.test(q);
   if (!m || otherCity || (!isCity && !sz))
     return `<h3>看排名就对了</h3><p>${otherCity ? '市排换算目前只有深圳的数据，其他城市不能套用。知道省排的话可以直接换成高考分。' : '模考分数没法直接比，排名可以。各校差别大，要用你上次联考的校排和市排来推。'}</p>${go}`;
   const n = +m[1], ks = kl ? [kl === 'sci' ? '物理类' : '历史类'] : ['物理类'];
-  return `<h3>${isCity ? '深圳市排' : '深圳中学校排'} ${n} 名 · ${ks[0]}</h3>` + rankHtml({ kl: ks[0], from: isCity ? 'city' : 'school', n, school: 'sz' }) +
-    (kl ? '' : '<p class="note">没说科类，先按物理类算。历史类请注明。</p>') + go;
+  return `<h3>${isCity ? '深圳市排' : '深圳中学校排'} ${n} 名 · ${ks[0]}</h3>` + rankHtml({ kl: ks[0], from: isCity ? 'city' : 'school', n, school: 'sz' }) + go;
 }
 
 /* ---------- 反过来：目标专业 → 省排、分数、市排、校排 ---------- */
@@ -157,11 +154,10 @@ function goalHtml(kl, name) {
   const target = old ? Math.min(old[3], g[3]) : g[3]; // 两年里取更难的
   const say = r => r.full ? `前 ${rank(r.safe)} 名都够` : !r.reach ? '算不出来' : r.safe && tidy(r.safe) < tidy(r.reach) ? `稳 ${rank(tidy(r.safe))} 名，冲 ${rank(tidy(r.reach))} 名` : `前 ${rank(tidy(r.reach))} 名`;
   const city = lastRank(n => cityToProv(kl, n), target, 15000);
-  const sz = lastRank(n => (szmsToProv(n, kl) || {}).range, target, 1250);
+  const sz = lastRank(n => szmsToProv(n, kl), target, 1250);
   const row = (k, v) => `<tr><td>${k}</td><td class="n big wrap">${v}</td></tr>`;
   return `<table>${row('广东省排名', `前 ${rank(target)} 名`)}${row('2026 年高考分', provToScore(kl, target) + ' 分')}${row('深圳市排名', say(city))}${row('深圳中学校排', say(sz))}</table>` +
-    `<p>${old ? `2025 年这个专业最低 ${old[2]} 分，${rank(old[3])} 名。` : ''}2026 年在 ${g[0]} 组，投档线 ${g[2]} 分，${rank(g[3])} 名。${old ? '按更难的那年算。' : ''}</p>` +
-    `<p class="note">${old ? '' : '2025 年没有单独的分数，只能按专业组投档线算，实际多半要更高。'}${sz.full && kl === '历史类' ? '深中历史类只有年级前 26 名有公开数据，再往后不清楚。' : ''}“稳”是保守算也够，“冲”是乐观算才够。市排、校排是估算，留点余量。</p>`;
+    `<p>${old ? `2025 年这个专业最低 ${old[2]} 分，${rank(old[3])} 名。` : ''}2026 年在 ${g[0]} 组，投档线 ${g[2]} 分，${rank(g[3])} 名。${old ? '' : '2025 年没单独招这个专业，这里按专业组线算。'}</p>`;
 }
 
 function drawGoal() {
@@ -174,5 +170,5 @@ function drawGoal() {
 function goalAnswer(x) {
   const out = ['物理类', '历史类'].filter(k => !x.kl || isSci(k) === (x.kl === 'sci'))
     .flatMap(k => goals(k).filter(m => x.major.test(m.name)).map(m => `<p class="cat">${k}</p><p><b>${m.name}</b></p>` + goalHtml(k, m.name)));
-  return out.length ? `<h3>要排多少名</h3>${out.join('')}<p class="note"><a href="#rank">去「排名换算」看别的专业</a></p>` : '<h3>这个专业 2026 年没在广东普通批招生</h3><p><a href="#rank">去「排名换算」看能报的专业</a></p>';
+  return out.length ? `<h3>要排多少名</h3>${out.join('')}<p><a href="#rank">去「排名换算」看别的专业</a></p>` : '<h3>这个专业 2026 年没在广东普通批招生</h3><p><a href="#rank">去「排名换算」看能报的专业</a></p>';
 }

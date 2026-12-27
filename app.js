@@ -61,7 +61,7 @@ const groupCard = (g, hit) => {
   const { x, m } = GROUP2026[g[0]];
   return `<div class="group"><p><b>${g[0]} 组</b><span>${g[2]} 分 · ${rank(g[3])} 名</span></p>` +
     `<p>${hit ? m.filter(r => hit.test(r[0])).map(r => `<b>${tidyName(r[0])}</b>（${r[1]}，招 ${r[2]} 人）`).join('、') + '<br>同组还有：' + ([...new Set(m.filter(r => !hit.test(r[0])).map(r => tidyName(r[0])))].join('、') || '没有别的专业') : groupMajors(g[0])}</p>` +
-    `<details><summary>选科${x === '不限' ? '不限' : '要求' + x}，共招 ${m.reduce((n, r) => n + r[2], 0)} 人，看各专业校区和人数</summary><table>` +
+    `<details><summary>选科${x} · 招 ${m.reduce((n, r) => n + r[2], 0)} 人</summary><table>` +
     m.map(r => `<tr><td>${r[0]}${r[3] ? `<br><span class="soft">含${r[3]}</span>` : ''}</td><td>${r[1]}</td><td class="n">${r[2]} 人</td></tr>`).join('') + '</table></details></div>';
 };
 
@@ -136,20 +136,20 @@ function scoreAnswer(x) {
     out.push(s);
   }
   return `<h3>${p} · ${t}最低分</h3>${out.join('')}` +
-    `<p class="note">${ODD[p] ? ODD[p] + '。' : ''}每年难度不同，以位次为准，仅供参考。<a href="#score" data-prov="${p}">看完整分数表</a></p>` + scoreSrc(p);
+    `<p>${ODD[p] ? ODD[p] + '。' : ''}<a href="#score" data-prov="${p}">看完整分数表</a></p>` + scoreSrc(p);
 }
 
 function planAnswer(p) {
   const rows = PLANS.filter(r => r[0] === p);
   return `<h3>${p} · 2026 年招生计划</h3><p>一共 <b>${rows.reduce((n, r) => n + r[3], 0)} 人</b>：` +
-    rows.map(r => `${klName(r[1])}${r[2]} ${r[3]}`).join('、') + '。</p><p class="note">不含强基等单独公布的计划。</p>' + srcHtml('plan');
+    rows.map(r => `${klName(r[1])}${r[2]} ${r[3]}`).join('、') + '。</p>' + srcHtml('plan');
 }
 
 function campusAnswer(re) {
   const rows = CAMPUS.filter(c => re.test(c[0]));
   if (!rows.length) return '';
   const seen = [...new Set(rows.map(r => `${r[0].replace(/（.*$/, '')}（${r[1].replace(/（.*$/, '')}）：<b>${r[2]}</b>`))];
-  return `<h3>大二起在这里上课</h3><p>${seen.join('<br>')}</p><p class="note">大一都在广州南校园。同名专业可能在不同校区，填志愿时看括号里的校区。</p>` + srcHtml('majors');
+  return `<h3>大二起在这里上课</h3><p>${seen.join('<br>')}</p>` + srcHtml('majors');
 }
 
 /* ---------- 普通问答匹配 ---------- */
@@ -185,9 +185,9 @@ function answer(q) {
   if (x.major && /校区|哪里|在哪|哪个校/.test(q)) { const c = campusAnswer(x.major); if (c) return c; }
   const hits = search(q);
   if (!hits.length)
-    return `<h3>这个还没收录</h3><p>你可以试试这些：</p>${chips(['广东专业组怎么分的', '广东多少分能上', '能转专业吗', '宿舍怎么样', '什么时候报到'])}<p class="note">急的话打招办电话 <a href="tel:02084110558">020-84110558</a>，工作日 8:00-12:00、14:30-17:30。</p>`;
+    return `<h3>这个还没收录</h3><p>你可以试试这些：</p>${chips(['广东专业组怎么分的', '广东多少分能上', '能转专业吗', '宿舍怎么样', '什么时候报到'])}<p>招办电话 <a href="tel:02084110558">020-84110558</a></p>`;
   const more = hits.slice(1).filter(h => h.s >= hits[0].s * 0.5).slice(0, 3);
-  return faqHtml(hits[0].f) + (more.length ? `<p class="note">你可能还想问：</p>${chips(more.map(h => h.f.q))}` : '');
+  return faqHtml(hits[0].f) + (more.length ? `<p class="cat">你可能还想问</p>${chips(more.map(h => h.f.q))}` : '');
 }
 
 // GitHub Pages 和本地文件没有中转服务，不显示 AI
@@ -203,20 +203,20 @@ function ask(q) {
   if (!AI_ON) return;
   if (missed) askAI(q, id);
   else {
-    $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问 AI</button></div>';
+    $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问智谱 AI</button></div>';
     $('ai').querySelector('button').onclick = () => askAI(q, id);
   }
 }
 
 async function askAI(q, id) {
   const show = html => { if (id === asking) $('ai').innerHTML = `<div class="card">${html}</div>`; };
-  show('<p>AI 正在想……</p>');
+  show('<p>智谱 AI 正在想……</p>');
   let r;
   try {
     const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.slice(0, 200) }) });
     r = await res.json();
   } catch { r = {}; }
-  show(r.a ? `<h3>AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p><p class="note">由智谱 AI 根据本站资料生成，可能有错。分数和日期请以上面的表格、来源为准。</p>`
+  show(r.a ? `<h3>智谱 AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p>`
     : `<p>${esc(r.error || 'AI 没连上，过一会儿再试。')}</p>`);
 }
 
@@ -236,9 +236,8 @@ function drawScores() {
   const rows = history(p, k, t), gs = groups(p, k, t);
   $('lines').innerHTML = `<table><tr><th>年份</th><th class="n">最低分</th><th class="n">最低位次</th><th class="n">平均分</th><th class="n">录取人数</th></tr>` +
     rows.map(l => `<tr><td>${l[1]}</td><td class="n big">${l[5]}</td><td class="n">${rank(l[6])}</td><td class="n">${l[7] ?? '—'}</td><td class="n">${l[4] ?? '—'}</td></tr>`).join('') + '</table>' +
-    `<p class="note">${plan ? `2026 年计划招 ${plan[3]} 人。` : ''}${ODD[p] ? ODD[p] + '。' : ''}</p>${scoreSrc(p)}` +
-    (gs.length ? `<h2>2026 年各专业组投档线</h2>` + gs.map(g => groupCard(g)).join('') +
-      `<p class="note">投档线是组里最低的分，热门专业会更高。</p>${srcHtml('gd group')}` : '');
+    `<p>${plan ? `2026 年计划招 ${plan[3]} 人。` : ''}${ODD[p] ? ODD[p] + '。' : ''}</p>${scoreSrc(p)}` +
+    (gs.length ? `<h2>2026 年各专业组投档线</h2>` + gs.map(g => groupCard(g)).join('') + srcHtml('gd group') : '');
   const m = t === '普通录取' ? MAJORS[p + '|' + k] : null;
   $('majors').innerHTML = m ? `<h2>2025 年各专业分数</h2><table><tr><th>专业</th><th class="n">最低分</th><th class="n">位次</th><th class="n">人数</th></tr>` +
     [...m].sort((a, b) => b[2] - a[2]).map(r => `<tr><td>${r[0]}</td><td class="n big">${r[2]}</td><td class="n">${rank(r[3])}</td><td class="n">${r[1]}</td></tr>`).join('') + '</table>' : '';
@@ -256,7 +255,6 @@ fill($('prov'), PROVS); drawScores();
 
 $('form').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); });
 ['prov', 'kl', 'type'].forEach(id => $(id).addEventListener('change', drawScores));
-$('ai-tip').hidden = !AI_ON;
 $('p-rank').addEventListener('input', drawRank); drawRank();
 $('g-kl').addEventListener('change', drawGoal); $('g-major').addEventListener('change', drawGoal); drawGoal();
 document.addEventListener('click', e => {

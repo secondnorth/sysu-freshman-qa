@@ -28,7 +28,7 @@ form button { padding:0 24px; background:var(--green); border-color:var(--green)
 .card h3 { margin:0 0 6px; font-size:17px; }
 .card p { margin:0 0 8px; }
 .card p:last-child { margin-bottom:0; }
-.src,.note { color:var(--soft); font-size:14px; }
+.src { color:var(--soft); font-size:14px; }
 
 .cat { margin:20px 0 0; color:var(--soft); font-size:14px; }
 details { border-bottom:1px solid var(--line); }

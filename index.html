@@ -23,7 +23,6 @@
       <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="输入你的问题" placeholder="比如：广东物理类 640 分能上吗">
       <button>问</button>
     </form>
-    <p id="ai-tip" class="note" hidden>查不到的问题会发给智谱 AI 回答，别填姓名、考号这类个人信息。</p>
     <div id="chips"></div>
     <div id="answer" aria-live="polite"></div>
     <h2>大家常问</h2>
@@ -38,11 +37,10 @@
     </div>
     <div id="lines"></div>
     <div id="majors"></div>
-    <p class="note">2026 年的录取分数官网还没放出来（截至 2026-12-27）。广东先用第三方整理的投档线，其他省看 2025 和 2024 年。每年题目难度不同，<b>看位次比看分数靠谱</b>。</p>
   </section>
 
   <section id="p-rank" hidden>
-    <p class="lead">不同考试的分数没法直接比，排名才能比。填你平时的排名区间，比如 300-500，看看相当于高考多少分。只填一个数也行。</p>
+    <p class="lead">填平时的排名区间，比如 300-500。</p>
     <div class="filters">
       <label>科类<select id="r-kl"><option>物理类</option><option>历史类</option></select></label>
       <label>我知道的是<select id="r-from"><option value="school">校排名</option><option value="dept">级部排名</option><option value="city">深圳市排名</option><option value="prov">广东省排名</option></select></label>
@@ -64,14 +62,15 @@
       <label>目标专业<select id="g-major"></select></label>
     </div>
     <div id="g-out" aria-live="polite"></div>
-    <h2>怎么算的，准不准</h2>
-    <p><b>深圳中学校排 → 省排：</b>用 2024、2025 年高考全省前 N 名里深中有多少人来推。年级前 180 名左右比较有谱，再往后只是粗估。</p>
-    <p><b>拿真人验证过：</b>一位深圳中学 2026 届物理类考生，高三 9 次大考校排从 220 多到 900 多都有，多数在 300～500 上下。按 300-500 算，省排是 2,000～7,300，高考实际约 4,400，在区间中间。别拿最好或最差的一次来算，会偏很多。</p>
-    <p><b>级部排名 → 校排：</b>按百分位折算，级部排名 ÷ 级部人数 × 年级人数。前提是各级部水平差不多，如果按成绩分级部，结果会偏。两个人数成绩单上都有。</p>
-    <p><b>其他学校校排 → 市排：</b>各校差别太大，没有通用公式，所以用你自己上次深圳联考（一模、二模、调研考）的校排和市排来推。</p>
-    <p><b>市排 → 省排：</b>网上有两套算法，结果不一样，这里取两套之间的范围。</p>
-    <p><b>省排 → 高考分：</b>查广东省教育考试院 2026 年的一分一段表，这一步是官方数据。</p>
-    <p class="note">前几步都是估算，不是官方公式。校排、市排请用同一科类的排名，别把物理类和历史类混在一起排。高一高二的排名变化还大，用高三的更准。来源：<a href="https://www.163.com/dy/article/K6PAP6P50536NZ17.html" target="_blank" rel="noopener">深圳中学 2025 年高考数据（网易号）</a>、<a href="https://www.gk100.com/read_26160756.htm" target="_blank" rel="noopener">系数表</a>、<a href="https://www.gk100.com/read_9517549.htm" target="_blank" rel="noopener">对照表</a>、<a href="https://www.dxsbb.com/news/101144.html" target="_blank" rel="noopener">2026 年一分一段表（转载）</a></p>
+    <details class="how"><summary>怎么算的</summary><div>
+      <p><b>深中校排 → 省排：</b>看 2024、2025 年高考全省前 N 名里有多少深中学生，往后推算。</p>
+      <p><b>级部排名 → 校排：</b>级部排名 ÷ 级部人数 × 年级人数。</p>
+      <p><b>其他学校校排 → 市排：</b>按你上次深圳联考的校排和市排推算。</p>
+      <p><b>市排 → 省排：</b>取网上两套算法之间的范围。</p>
+      <p><b>省排 → 高考分：</b>查省考试院 2026 年一分一段表。</p>
+      <p><b>真人验证：</b>深中 2026 届一位物理类考生，高三校排多在 300～500，按这里算省排 2,000～7,300，高考实际约 4,400。</p>
+      <p class="src">来源：<a href="https://www.163.com/dy/article/K6PAP6P50536NZ17.html" target="_blank" rel="noopener">深圳中学 2025 年高考数据（网易号）</a>、<a href="https://www.gk100.com/read_26160756.htm" target="_blank" rel="noopener">系数表</a>、<a href="https://www.gk100.com/read_9517549.htm" target="_blank" rel="noopener">对照表</a>、<a href="https://www.dxsbb.com/news/101144.html" target="_blank" rel="noopener">2026 年一分一段表（转载）</a></p>
+    </div></details>
   </section>
 
   <section id="p-campus" hidden>
@@ -86,17 +85,16 @@
       <tr><td>音乐表演</td><td class="n">10000</td></tr>
       <tr><td>住宿费</td><td class="n">600～1600</td></tr>
     </table>
-    <p class="note">双学位等项目以各省招生目录为准。来源：<a href="https://admission.sysu.edu.cn/zsw/zsjh.html" target="_blank" rel="noopener">2026 年招生计划</a>、<a href="https://admission.sysu.edu.cn/f/newsCenter/article/8b565b6ba01a4d568cf370680f8338d4" target="_blank" rel="noopener">招生章程</a></p>
+    <p class="src">来源：<a href="https://admission.sysu.edu.cn/zsw/zsjh.html" target="_blank" rel="noopener">2026 年招生计划</a>、<a href="https://admission.sysu.edu.cn/f/newsCenter/article/8b565b6ba01a4d568cf370680f8338d4" target="_blank" rel="noopener">招生章程</a></p>
     <h2>专业在哪个校区</h2>
     <p>大一都在广州南校园，大二起去专业所在校区。</p>
     <div id="campuses"></div>
-    <p class="note">来源：<a href="https://admission.sysu.edu.cn/f/newsCenter/article/7959b7ca56284808a263fc8b9b71f013" target="_blank" rel="noopener">2026 年本科招生专业</a></p>
+    <p class="src">来源：<a href="https://admission.sysu.edu.cn/f/newsCenter/article/7959b7ca56284808a263fc8b9b71f013" target="_blank" rel="noopener">2026 年本科招生专业</a></p>
   </section>
 </main>
 
 <footer>
   <p>招办电话 <a href="tel:02084110558">020-84110558</a></p>
-  <p>本站不是中山大学官方网站，仅供参考，报考和入学请以学校及各省考试院公布的信息为准。</p>
 </footer>
 <script src="data/scores.js"></script>
 <script src="data/gd2026.js"></script>
