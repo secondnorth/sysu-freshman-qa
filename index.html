@@ -13,7 +13,7 @@
   <h1>中大新生问答</h1>
   <p>非官方整理，内容主要来自<a href="https://admission.sysu.edu.cn/" target="_blank" rel="noopener">中山大学本科招生网</a></p>
   <nav aria-label="栏目">
-    <a href="#ask">问答</a><a href="#score">分数线</a><a href="#campus">学费和校区</a>
+    <a href="#ask">问答</a><a href="#score">分数线</a><a href="#rank">排名换算</a><a href="#campus">学费和校区</a>
   </nav>
 </header>
 
@@ -38,6 +38,27 @@
     <div id="lines"></div>
     <div id="majors"></div>
     <p class="note">2026 年的录取分数官网还没放出来（截至 2026-12-27）。广东先用第三方整理的投档线，其他省看 2025 和 2024 年。每年题目难度不同，<b>看位次比看分数靠谱</b>。</p>
+  </section>
+
+  <section id="p-rank" hidden>
+    <p class="lead">不同考试的分数没法直接比，排名才能比。填一个你知道的排名，看看相当于高考多少分。</p>
+    <div class="filters">
+      <label>科类<select id="r-kl"><option>物理类</option><option>历史类</option></select></label>
+      <label>我知道的是<select id="r-from"><option value="school">校排名</option><option value="city">深圳市排名</option><option value="prov">广东省排名</option></select></label>
+      <label>第几名<input id="r-n" type="number" min="1" step="1" inputmode="numeric" placeholder="比如 300"></label>
+    </div>
+    <div id="r-school" class="filters">
+      <label>学校<select id="r-sch"><option value="sz">深圳中学</option><option value="other">深圳其他高中</option></select></label>
+      <label class="other" hidden>上次联考校排<input id="r-s0" type="number" min="1" step="1" inputmode="numeric"></label>
+      <label class="other" hidden>上次联考市排<input id="r-c0" type="number" min="1" step="1" inputmode="numeric"></label>
+    </div>
+    <div id="r-out" aria-live="polite"></div>
+    <h2>怎么算的，准不准</h2>
+    <p><b>深圳中学校排 → 省排：</b>用 2024、2025 年高考全省前 N 名里深中有多少人来推。年级前 180 名左右比较有谱，再往后只是粗估。</p>
+    <p><b>其他学校校排 → 市排：</b>各校差别太大，没有通用公式，所以用你自己上次深圳联考（一模、二模、调研考）的校排和市排来推。</p>
+    <p><b>市排 → 省排：</b>网上有两套算法，结果不一样，这里取两套之间的范围。</p>
+    <p><b>省排 → 高考分：</b>查广东省教育考试院 2026 年的一分一段表，这一步是官方数据。</p>
+    <p class="note">前几步都是估算，不是官方公式。校排、市排请用同一科类的排名，别把物理类和历史类混在一起排。来源：<a href="https://www.163.com/dy/article/K6PAP6P50536NZ17.html" target="_blank" rel="noopener">深圳中学 2025 年高考数据（网易号）</a>、<a href="https://www.gk100.com/read_26160756.htm" target="_blank" rel="noopener">系数表</a>、<a href="https://www.gk100.com/read_9517549.htm" target="_blank" rel="noopener">对照表</a>、<a href="https://www.dxsbb.com/news/101144.html" target="_blank" rel="noopener">2026 年一分一段表（转载）</a></p>
   </section>
 
   <section id="p-campus" hidden>
@@ -66,8 +87,11 @@
 </footer>
 <script src="data/scores.js"></script>
 <script src="data/gd2026.js"></script>
+<script src="data/groups.js"></script>
+<script src="data/rank.js"></script>
 <script src="data/campus.js"></script>
 <script src="data/faq.js"></script>
+<script src="rank.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
