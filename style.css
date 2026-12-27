@@ -60,14 +60,20 @@ footer p { margin:0 0 4px; }
 .group summary { padding:4px 0; font-size:14px; font-weight:400; color:var(--soft); }
 .group td:nth-child(2) { white-space:nowrap; }
 .wrap { white-space:normal; }
-#fields { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
-#fields button { display:flex; align-items:center; gap:6px; padding:3px 11px; font-size:14px; border-color:var(--line); }
-#fields button[aria-pressed=true] { background:var(--tint); border-color:var(--green); }
-#fields i { width:10px; height:10px; border-radius:50%; }
-#cloud { position:relative; margin-bottom:28px; }
-#cloud button { position:absolute; padding:0; border:0; background:none; line-height:1.3; white-space:nowrap; transition:opacity .15s; }
-#cloud button:hover { background:var(--tint); }
-#cloud .dim { opacity:.15; }
+#fields,.mods { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+#fields button,.mods button { display:flex; align-items:center; gap:6px; padding:3px 11px; font-size:14px; border-color:var(--line); }
+#fields button[aria-pressed=true],.mods button[aria-pressed=true] { background:var(--tint); border-color:var(--green); }
+#fields i,.kinds i { width:10px; height:10px; border-radius:50%; }
+.cloud,#cloud { position:relative; }
+#cloud { margin-bottom:28px; }
+.cloud button,#cloud button { position:absolute; padding:0; border:0; background:none; line-height:1.3; white-space:nowrap; transition:opacity .15s; }
+.cloud button:hover,#cloud button:hover { background:var(--tint); }
+.cloud .dim,#cloud .dim { opacity:.15; }
+.kinds { display:flex; gap:16px; font-size:14px; }
+.kinds span { display:flex; align-items:center; gap:6px; }
+#must .cat,#elect .cat { margin:18px 0 6px; }
+.tip { position:absolute; z-index:1; width:max-content; max-width:min(320px,100%); padding:8px 12px; background:#fff; border:1px solid var(--green); border-radius:8px; font-size:14px; line-height:1.6; box-shadow:0 4px 14px rgba(0,0,0,.14); }
+.aslist { margin-top:20px; }
 #c-pick { scroll-margin-top:12px; }
 .terms td { vertical-align:top; }
 .terms td:first-child { white-space:nowrap; color:var(--soft); width:4.5em; }

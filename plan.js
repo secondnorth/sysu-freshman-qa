@@ -40,23 +40,33 @@ function planHtml(i) {
   let s = `<h2>${esc(p[0])}</h2>` + planHead(p);
   if (p[6] >= 0) s += `<p>先按 ${planLink(p[6])} 上课，再分到这个专业。下面已经把两段的课合在一起。</p>`;
   if (kids.length) s += `<p>之后分到：${kids.map(j => planLink(j)).join('、')}。</p>`;
-  // 有的专业列出的课比要求的多，说明是从里面选
-  ['专业课', '平台课', '实践课'].forEach((t, k) => {
-    const list = must.filter(c => c.type === k), sum = list.reduce((n, c) => n + c.credit, 0), need = p[5][k + 1];
-    if (!list.length) return;
-    s += `<h2>${t}${need && sum > need + 1.6 ? `（选够 ${need} 学分）` : ''}</h2><table class="terms">` +
-      by(list, c => c.term).map(([t, l]) => `<tr><td>${TERMS[t] || '不限'}</td><td>${courseList(l)}</td></tr>`).join('') + '</table>';
-  });
+  if (must.length) {
+    // 有的专业列出的课比要求的多，说明是从里面选
+    const pickFrom = ['专业课', '平台课', '实践课'].map((t, k) => {
+      const sum = must.filter(c => c.type === k).reduce((n, c) => n + c.credit, 0), need = p[5][k + 1];
+      return need && sum > need + 1.6 ? `${t}选够 ${need} 学分` : '';
+    }).filter(Boolean).join('，');
+    const kinds = [0, 1, 2].filter(k => must.some(c => c.type === k));
+    s += `<h2>要学的课${pickFrom ? `（${pickFrom}）` : ''}</h2><p>字越大，学分越多。点课名看学期。</p>` +
+      `<p class="kinds">${kinds.map(k => `<span><i style="background:${KINDS[k][1]}"></i>${KINDS[k][0]}</span>`).join('')}</p><div id="must"></div>` +
+      '<details class="aslist"><summary>按学期列出来</summary><div><table class="terms">' +
+      by([...must].sort((a, b) => (a.term || 99) - (b.term || 99)), c => c.term).map(([t, l]) => `<tr><td>${TERMS[t] || '不限'}</td><td>${courseList(l)}</td></tr>`).join('') + '</table></div></details>';
+  }
   if (p[8].length) s += '<h2>培养路径</h2>' + p[8].map(([name, rows]) => `<details><summary>${esc(name)}</summary><div>` +
     rows.map(([t, credit, note]) => `<p><b>${esc(t)}${credit ? ` ${credit} 学分` : ''}</b>${note < 0 ? '' : '<br>' + esc(CURR.notes[note]).replace(/\n/g, '<br>')}</p>`).join('') + '</div></details>').join('');
-  if (elect.length) s += '<h2>可以选的课</h2>' + by(elect, c => c.mod).map(([m, l]) =>
-    `<details><summary>${esc(m || '专业选修课')}</summary><div><p>${courseList(l)}</p></div></details>`).join('');
+  if (elect.length) {
+    const mods = [...new Set(elect.map(c => c.mod))];
+    s += `<h2>可以选的课</h2><details><summary>${new Set(elect.map(c => c.n)).size} 门课，点开看</summary><div>` +
+      (mods.length > 1 ? `<div class="mods" role="group" aria-label="按模块看">${mods.map(m => `<button type="button" data-mod="${esc(m)}" aria-pressed="false">${esc(m || '其他')}</button>`).join('')}</div>` : '') +
+      '<div id="elect"></div></div></details>';
+  }
   return s + JWXT;
 }
 
 function drawPlan(info = '') {
   $('c-info').innerHTML = info;
   $('c-out').innerHTML = $('c-major').value === '' ? '' : planHtml(+$('c-major').value);
+  if ($('c-major').value !== '') drawPlanClouds(+$('c-major').value);
 }
 function fillPlans() {
   const col = $('c-col').value, old = $('c-major').value;
