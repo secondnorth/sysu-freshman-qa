@@ -9,6 +9,12 @@ const rank = r => r ? r.toLocaleString('en-US') : '未公布';
 const klName = k => k === '综合改革' ? '不分文理' : k;
 const isSci = k => /物理|理工/.test(k);
 
+const groups = (p, k, t) => p === '广东' ? (GD2026[k] || []).filter(g => g[1] === t) : [];
+// 2026 年只有广东的投档线（第三方），取该类型里最低的一组，格式和 LINES 一致
+for (const k in GD2026) for (const t of ['普通录取', '高校专项']) {
+  const low = groups('广东', k, t).sort((a, b) => b[3] - a[3])[0];
+  if (low) LINES.push(['广东', 2026, k, t, null, low[2], low[3], null]);
+}
 const line = (p, y, k, t = '普通录取') => LINES.find(l => l[0] === p && l[1] === y && l[2] === k && l[3] === t);
 const kinds = (p, y = 2025) => [...new Set(LINES.filter(l => l[0] === p && l[1] === y).map(l => l[2]))].sort((a, b) => isSci(b) - isSci(a));
 
@@ -59,12 +65,16 @@ function verdict(gap, mode) {
   return '比较难，离录取线差得有点多';
 }
 
+const history = (p, k, t) => [line(p, 2026, k, t), line(p, 2025, k, t),
+  line(p, 2024, k, t) || line(p, 2024, isSci(k) ? '理工' : '文史', t)].filter(Boolean);
+const scoreSrc = p => srcHtml(p === '广东' ? 'scores gd' : 'scores');
+
 function scoreAnswer(x) {
   const { p, kl, t, major } = x;
   const ks = kinds(p).filter(k => k === '综合改革' || !kl || isSci(k) === (kl === 'sci'));
   const out = [];
   for (const k of ks) {
-    const now = line(p, 2025, k, t);
+    const now = line(p, 2026, k, t) || line(p, 2025, k, t);
     if (!now) { out.push(`<p>${klName(k)}：2025 年没有${t}的录取数据。</p>`); continue; }
     const list = t === '普通录取' ? MAJORS[p + '|' + k] || [] : [];
     const mine = x.score || x.rank;
@@ -78,27 +88,29 @@ function scoreAnswer(x) {
       const hit = list.filter(m => major.test(m[0]));
       if (hit.length) {
         s = '<p>' + hit.map(m => `${klName(k)} · ${m[0]}：${mine ? `<b>${verdict(gapTo(m[2], m[3]), mode)}</b>。2025 年最低 ${m[2]} 分` : `<b>${m[2]} 分</b>`}，位次 ${rank(m[3])}`).join('<br>') + '</p>';
-        if (mine) s += `<p>学校整体的最低线是 ${now[5]} 分，位次 ${rank(now[6])}。</p>`;
+        if (mine) s += `<p>学校整体 ${now[1]} 年最低是 ${now[5]} 分，位次 ${rank(now[6])}。</p>`;
         out.push(s); continue;
       }
       s = `<p>${klName(k)}：没查到这个专业在${p}的 2025 年${t}分数。</p>`;
     }
     if (!major || mine) {
       if (mine) {
-        s = `<p>${klName(k)}：<b>${verdict(gapTo(now[5], now[6]), mode)}</b>。2025 年最低 ${now[5]} 分，位次 ${rank(now[6])}。</p>` + s;
+        s = `<p>${klName(k)}：<b>${verdict(gapTo(now[5], now[6]), mode)}</b>。${now[1]} 年最低 ${now[5]} 分，位次 ${rank(now[6])}。</p>` + s;
+        const gs = groups(p, k, t).filter(g => (x.score ? g[2] <= x.score : g[3] >= x.rank)).length;
+        if (gs) s += `<p>2026 年 ${groups(p, k, t).length} 个专业组里，够得着 ${gs} 个。</p>`;
         if (!major) {
           const can = list.filter(ok).sort((a, b) => b[2] - a[2]).slice(0, 5);
           if (can.length) s += `<p>按 2025 年的线，这个水平够得着的有：${can.map(m => `${m[0]} ${m[2]}`).join('、')}。</p>`;
         }
       } else {
-        const old = line(p, 2024, k, t) || line(p, 2024, isSci(k) ? '理工' : '文史', t);
-        s = `<p>${klName(k)}：<b>${now[5]} 分</b>，位次 ${rank(now[6])}${old ? `；2024 年 ${old[5]} 分，位次 ${rank(old[6])}` : ''}。</p>`;
+        s = `<p>${klName(k)}：` + history(p, k, t).map((l, i) => i
+          ? `${l[1]} 年 ${l[5]} 分，位次 ${rank(l[6])}` : `${l[1]} 年 <b>${l[5]} 分</b>，位次 ${rank(l[6])}`).join('；') + '。</p>';
       }
     }
     out.push(s);
   }
-  return `<h3>${p} · 2025 年${t}最低分</h3>${out.join('')}` +
-    `<p class="note">${ODD[p] ? ODD[p] + '。' : ''}每年难度不同，以位次为准，仅供参考。<a href="#score" data-prov="${p}">看完整分数表</a></p>` + srcHtml('scores');
+  return `<h3>${p} · ${t}最低分</h3>${out.join('')}` +
+    `<p class="note">${ODD[p] ? ODD[p] + '。' : ''}每年难度不同，以位次为准，仅供参考。<a href="#score" data-prov="${p}">看完整分数表</a></p>` + scoreSrc(p);
 }
 
 function planAnswer(p) {
@@ -168,10 +180,13 @@ function drawScores() {
   const k = $('kl').value;
   fill($('type'), ['普通录取', '国家专项', '高校专项', '民族班'].filter(t => line(p, 2025, k, t)));
   const t = $('type').value, plan = PLANS.find(r => r[0] === p && r[1] === k && r[2] === t);
-  const rows = [line(p, 2025, k, t), line(p, 2024, k, t) || line(p, 2024, isSci(k) ? '理工' : '文史', t)].filter(Boolean);
+  const rows = history(p, k, t), gs = groups(p, k, t);
   $('lines').innerHTML = `<table><tr><th>年份</th><th class="n">最低分</th><th class="n">最低位次</th><th class="n">平均分</th><th class="n">录取人数</th></tr>` +
-    rows.map(l => `<tr><td>${l[1]}</td><td class="n big">${l[5]}</td><td class="n">${rank(l[6])}</td><td class="n">${l[7]}</td><td class="n">${l[4]}</td></tr>`).join('') + '</table>' +
-    `<p class="note">${plan ? `2026 年计划招 ${plan[3]} 人。` : ''}${ODD[p] ? ODD[p] + '。' : ''}来源：<a href="${SRC.scores[1]}" target="_blank" rel="noopener">历年分数查询</a></p>`;
+    rows.map(l => `<tr><td>${l[1]}</td><td class="n big">${l[5]}</td><td class="n">${rank(l[6])}</td><td class="n">${l[7] ?? '—'}</td><td class="n">${l[4] ?? '—'}</td></tr>`).join('') + '</table>' +
+    `<p class="note">${plan ? `2026 年计划招 ${plan[3]} 人。` : ''}${ODD[p] ? ODD[p] + '。' : ''}</p>${scoreSrc(p)}` +
+    (gs.length ? `<h2>2026 年各专业组投档线</h2><table><tr><th>专业组</th><th class="n">最低分</th><th class="n">位次</th></tr>` +
+      gs.map(g => `<tr><td>${g[0]} 组</td><td class="n big">${g[2]}</td><td class="n">${rank(g[3])}</td></tr>`).join('') +
+      '</table><p class="note">这是第三方网站整理的投档线，官网还没公布。过了组线不等于能上组里的每个专业。每组包含哪些专业，请查广东省招生专业目录。</p>' : '');
   const m = t === '普通录取' ? MAJORS[p + '|' + k] : null;
   $('majors').innerHTML = m ? `<h2>2025 年各专业分数</h2><table><tr><th>专业</th><th class="n">最低分</th><th class="n">位次</th><th class="n">人数</th></tr>` +
     [...m].sort((a, b) => b[2] - a[2]).map(r => `<tr><td>${r[0]}</td><td class="n big">${r[2]}</td><td class="n">${rank(r[3])}</td><td class="n">${r[1]}</td></tr>`).join('') + '</table>' : '';

@@ -14,6 +14,7 @@ const SRC = {
   gaoxiao: ['2025年高校专项计划招生简章', ART + 'dcfb5dd1f9cf4b73929021781bb8216e'],
   defer: ['保留入学资格办理程序', ART + 'b2e09fe68994477a823351653e080f2c'],
   scores: ['历年分数查询', BASE + '/zsw/lnfs.html'],
+  gd: ['高考100：2026年广东投档线（第三方）', 'https://www.gk100.com/read_941723927792.htm'],
   plan: ['招生计划查询', BASE + '/zsw/zsjh.html'],
   query: ['录取查询', BASE + '/zsw/lqcx.html'],
 };
