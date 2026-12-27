@@ -207,20 +207,20 @@ function ask(q) {
   if (!AI_ON) return;
   if (missed) askAI(q, id);
   else if (!byTable(q)) {
-    $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问智谱 AI</button></div>';
+    $('ai').innerHTML = '<div class="chips"><button type="button">没答到点上？问 AI</button></div>';
     $('ai').querySelector('button').onclick = () => askAI(q, id);
   }
 }
 
 async function askAI(q, id) {
   const show = html => { if (id === asking) $('ai').innerHTML = `<div class="card">${html}</div>`; };
-  show('<p>智谱 AI 正在想……</p>');
+  show('<p>AI 正在想……</p>');
   let r;
   try {
     const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.slice(0, 200) }) });
     r = await res.json();
   } catch { r = {}; }
-  show(r.a ? `<h3>智谱 AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p><p class="src">来源：<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a></p>`
+  show(r.a ? `<h3>AI 回答</h3><p>${esc(r.a).replace(/\n+/g, '<br>')}</p><p class="src">来源：<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a></p>`
     : `<p>${esc(r.error || 'AI 没连上，过一会儿再试。')}</p>`);
 }
 
