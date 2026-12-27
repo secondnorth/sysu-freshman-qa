@@ -220,6 +220,7 @@ function showAnswer(q) {
 async function askPlan(q) {
   const id = ++asking;
   let ids = [];
+  $('answer').innerHTML = '<div class="card"><p>正在查培养方案……</p></div>';
   try { await loadCurr(); ids = findPlans(q, findMajor(q)); } catch { /* 没加载出来就走普通问答 */ }
   if (id !== asking) return;
   if (ids.length) $('answer').innerHTML = `<div class="card">${planAnswerHtml(ids)}</div>`;

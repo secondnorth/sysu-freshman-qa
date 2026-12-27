@@ -54,36 +54,41 @@ function planHtml(i) {
   return s + JWXT;
 }
 
-function drawPlan() {
+function drawPlan(info = '') {
+  $('c-info').innerHTML = info;
   $('c-out').innerHTML = $('c-major').value === '' ? '' : planHtml(+$('c-major').value);
 }
 function fillPlans() {
   const col = $('c-col').value, old = $('c-major').value;
-  $('c-major').innerHTML = CURR.p.map((p, i) => !col || p[1] === col ? `<option value="${i}">${esc(p[0])}</option>` : '').join('');
+  $('c-major').innerHTML = '<option value="">选一个专业</option>' + CURR.p.map((p, i) => !col || p[1] === col ? `<option value="${i}">${esc(p[0])}</option>` : '').join('');
   if (old && (!col || CURR.p[old][1] === col)) $('c-major').value = old;
   drawPlan();
 }
-async function openPlans(i) {
+// i 是要看的方案；从云图点进来时 info 带上招生人数和校区
+async function openPlans(i, info) {
   try { await loadCurr(); } catch (e) { $('c-out').innerHTML = `<p>${e.message}，刷新一下再试。</p>`; return; }
   if (!$('c-col').options.length) {
     const cols = [...new Set(CURR.p.map(p => p[1]))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
     $('c-col').innerHTML = '<option value="">全部学院</option>' + cols.map(c => `<option>${esc(c)}</option>`).join('');
+    $('c-major').innerHTML = '';
     fillPlans();
-    i ??= CURR.p.findIndex(p => p[0] === '计算机科学与技术');
   }
+  drawCloud();
   if (i == null) return;
-  $('c-col').value = ''; fillPlans(); $('c-major').value = i; drawPlan();
+  $('c-col').value = ''; fillPlans(); $('c-major').value = i; drawPlan(info);
+  $('c-pick').scrollIntoView();
 }
 
 // 问答框里问“某专业学什么”：挑最普通的那份方案回答，其余给链接
+const mainName = n => n.replace(/（.*$/, '').replace(/类$/, '');
+const odd = p => (p[4] ? 0 : 4) + (/双学位|第二学士|联合培养|合作办学/.test(p[0]) ? 2 : 0) + (/强基|拔尖|创新班|实验班|计划/.test(p[0]) ? 1 : 0);
+const sortPlans = ids => ids.sort((a, b) => odd(CURR.p[a]) - odd(CURR.p[b]) || CURR.p[a][0].length - CURR.p[b][0].length);
 function findPlans(q, major) {
-  const main = n => n.replace(/（.*$/, '').replace(/类$/, '');
   const clean = q.replace(/\s/g, '');
   const names = CURR.p.map((p, i) => [p, i]);
-  const exact = Math.max(0, ...names.map(([p]) => clean.includes(main(p[0])) ? main(p[0]).length : 0));
-  const hit = names.filter(([p]) => exact ? main(p[0]).length === exact && clean.includes(main(p[0])) : major && major.test(p[0]));
-  const odd = p => (p[4] ? 0 : 4) + (/双学位|第二学士|联合培养|合作办学/.test(p[0]) ? 2 : 0) + (/强基|拔尖|创新班|实验班|计划/.test(p[0]) ? 1 : 0);
-  return hit.sort((a, b) => odd(a[0]) - odd(b[0]) || a[0][0].length - b[0][0].length).map(x => x[1]);
+  const exact = Math.max(0, ...names.map(([p]) => clean.includes(mainName(p[0])) ? mainName(p[0]).length : 0));
+  const hit = names.filter(([p]) => exact ? mainName(p[0]).length === exact && clean.includes(mainName(p[0])) : major && major.test(p[0]));
+  return sortPlans(hit.map(x => x[1]));
 }
 function planAnswerHtml(ids) {
   const p = CURR.p[ids[0]], must = coursesOf(p).filter(c => c.type < 2);
@@ -93,8 +98,14 @@ function planAnswerHtml(ids) {
     (ids.length > 1 ? `<p>还有：${ids.slice(1, 9).map(i => planLink(i)).join('、')}</p>` : '') + JWXT;
 }
 
+// 先切到「专业」页，再打开方案，免得切页时又滚回顶部
+function openPlanLink(i) {
+  if (location.hash === '#plan') return openPlans(i);
+  addEventListener('hashchange', () => openPlans(i), { once: true });
+  location.hash = '#plan';
+}
 $('c-col').addEventListener('change', fillPlans);
-$('c-major').addEventListener('change', drawPlan);
+$('c-major').addEventListener('change', () => drawPlan());
 document.addEventListener('click', e => {
-  const a = e.target.closest('[data-plan]'); if (a) { openPlans(+a.dataset.plan); scrollTo(0, 0); }
+  const a = e.target.closest('[data-plan]'); if (a) { e.preventDefault(); openPlanLink(+a.dataset.plan); }
 });
