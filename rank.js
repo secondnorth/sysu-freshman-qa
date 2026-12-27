@@ -61,8 +61,17 @@ function convert(o) {
 const tidy = r => { const u = r >= 10000 ? 500 : r >= 1000 ? 100 : r >= 100 ? 10 : 1; return Math.max(1, Math.round(r / u) * u); };
 const span = (a, b, unit) => a === b ? `${a}${unit}` : `${a}～${b}${unit}`;
 
+// 排名区间：两头各算一次，取最外面的边界
+function convertRange(o) {
+  const a = convert(o);
+  if (!(o.n2 > o.n) || a.msg !== undefined) return a;
+  const b = convert({ ...o, n: o.n2 });
+  if (b.msg !== undefined) return b;
+  return { city: a.city && [a.city, b.city], prov: [a.prov[0], b.prov[1]], note: b.note || a.note };
+}
+
 function rankHtml(o) {
-  const c = convert(o);
+  const c = convertRange(o);
   if (c.msg !== undefined) return c.msg ? `<p>${c.msg}</p>` : '';
   const exact = o.from === 'prov';
   const [lo, hi] = exact ? c.prov : c.prov.map(tidy);
@@ -72,7 +81,7 @@ function rankHtml(o) {
   const now = line('广东', 2026, o.kl), gs = groups('广东', o.kl, '普通录取');
   const v = [lo, hi].map(r => verdict((now[6] - r) / now[6], 'rank'));
   const sure = gs.filter(g => g[3] >= hi), maybe = gs.filter(g => g[3] >= lo && g[3] < hi);
-  return '<table>' + (c.city ? row('深圳市排名', '约 ' + rank(c.city)) : '') +
+  return '<table>' + (c.city ? row('深圳市排名', '约 ' + [c.city].flat().map(rank).join('～')) : '') +
     (o.from === 'prov' ? '' : row('广东省排名', '约 ' + span(rank(lo), rank(hi), ''))) +
     row('相当于 2026 年高考', score) + '</table>' +
     `<p>上中大：${v[0] === v[1] ? `<b>${v[0]}</b>` : `往好了算，<b>${v[0]}</b>；保守算，<b>${v[1]}</b>`}。2026 年广东${o.kl}最低 ${now[5]} 分，位次 ${rank(now[6])}。</p>` +
@@ -81,19 +90,19 @@ function rankHtml(o) {
     `<p class="note">${c.note || ''}${exact ? '' : '这是估算，不是官方换算。'}一次考试也会有起伏，多看几次排名更稳。</p>`;
 }
 
-// “300 350 280” → 中间值；偶数个取中间两个的平均
-function median(text) {
-  const a = (text.match(/\d+/g) || []).map(Number).filter(n => n > 0).sort((x, y) => x - y), m = a.length >> 1;
-  return { n: a.length ? Math.round(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : 0, count: a.length };
+// “300-500”“300～500”“300到500” → [300, 500]；只有一个数就是 [300, 300]
+function readRange(text) {
+  const a = (text.match(/\d+/g) || []).map(Number).filter(n => n > 0);
+  return a.length ? [Math.min(...a), Math.max(...a)] : [0, 0];
 }
 
 function drawRank() {
   const from = $('r-from').value, other = $('r-sch').value === 'other';
   $('r-school').hidden = from !== 'school';
   document.querySelectorAll('#r-school .other').forEach(e => { e.hidden = !other; });
-  const { n, count } = median($('r-n').value);
-  const h = rankHtml({ kl: $('r-kl').value, from, n, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
-  $('r-out').innerHTML = h ? `<div class="card">${count > 1 ? `<p>${count} 次排名，取中间值 <b>${rank(n)}</b> 名来算。</p>` : ''}${h}</div>` : '';
+  const [n, n2] = readRange($('r-n').value);
+  const h = rankHtml({ kl: $('r-kl').value, from, n, n2, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
+  $('r-out').innerHTML = h ? `<div class="card">${h}</div>` : '';
 }
 
 // 问答框里问“深中校排300”“深圳市排2000”之类
