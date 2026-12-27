@@ -19,7 +19,7 @@
 
 ## 开启 AI 问答
 
-GitHub Pages 只能放静态文件，跑不了中转，所以那里不显示 AI。要开启：
+带 AI 的版本：https://sysu-freshman-qa.pages.dev ，推送到 main 会自动更新。GitHub Pages 只能放静态文件，那里不显示 AI。重新搭一份的步骤：
 
 1. 在 Cloudflare Pages 或腾讯 EdgeOne Pages 导入这个仓库，不用构建命令，输出目录填 `/`。
 2. 在平台的环境变量里加 `ZHIPU_API_KEY`，类型选加密，值是智谱开放平台的密钥。**不要写进代码。**
