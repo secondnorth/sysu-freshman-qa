@@ -81,12 +81,19 @@ function rankHtml(o) {
     `<p class="note">${c.note || ''}${exact ? '' : '这是估算，不是官方换算。'}一次考试也会有起伏，多看几次排名更稳。</p>`;
 }
 
+// “300 350 280” → 中间值；偶数个取中间两个的平均
+function median(text) {
+  const a = (text.match(/\d+/g) || []).map(Number).filter(n => n > 0).sort((x, y) => x - y), m = a.length >> 1;
+  return { n: a.length ? Math.round(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : 0, count: a.length };
+}
+
 function drawRank() {
   const from = $('r-from').value, other = $('r-sch').value === 'other';
   $('r-school').hidden = from !== 'school';
   document.querySelectorAll('#r-school .other').forEach(e => { e.hidden = !other; });
-  const h = rankHtml({ kl: $('r-kl').value, from, n: +$('r-n').value, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
-  $('r-out').innerHTML = h ? `<div class="card">${h}</div>` : '';
+  const { n, count } = median($('r-n').value);
+  const h = rankHtml({ kl: $('r-kl').value, from, n, school: $('r-sch').value, s0: +$('r-s0').value, c0: +$('r-c0').value });
+  $('r-out').innerHTML = h ? `<div class="card">${count > 1 ? `<p>${count} 次排名，取中间值 <b>${rank(n)}</b> 名来算。</p>` : ''}${h}</div>` : '';
 }
 
 // 问答框里问“深中校排300”“深圳市排2000”之类

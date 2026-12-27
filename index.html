@@ -41,11 +41,11 @@
   </section>
 
   <section id="p-rank" hidden>
-    <p class="lead">不同考试的分数没法直接比，排名才能比。填一个你知道的排名，看看相当于高考多少分。</p>
+    <p class="lead">不同考试的分数没法直接比，排名才能比。填上你的排名，看看相当于高考多少分。最好多填几次考试，用空格隔开，会自动取中间值。</p>
     <div class="filters">
       <label>科类<select id="r-kl"><option>物理类</option><option>历史类</option></select></label>
       <label>我知道的是<select id="r-from"><option value="school">校排名</option><option value="city">深圳市排名</option><option value="prov">广东省排名</option></select></label>
-      <label>第几名<input id="r-n" type="number" min="1" step="1" inputmode="numeric" placeholder="比如 300"></label>
+      <label>第几名<input id="r-n" type="text" autocomplete="off" placeholder="300 350 280"></label>
     </div>
     <div id="r-school" class="filters">
       <label>学校<select id="r-sch"><option value="sz">深圳中学</option><option value="other">深圳其他高中</option></select></label>
@@ -55,6 +55,7 @@
     <div id="r-out" aria-live="polite"></div>
     <h2>怎么算的，准不准</h2>
     <p><b>深圳中学校排 → 省排：</b>用 2024、2025 年高考全省前 N 名里深中有多少人来推。年级前 180 名左右比较有谱，再往后只是粗估。</p>
+    <p><b>拿真人验证过：</b>一位深圳中学 2026 届物理类考生，高三 9 次大考校排从 220 多到 900 多都有，中间值约 400。按这里算，省排是 3,100～4,800，高考实际约 4,400。只看其中最好或最差的一次，都会偏很多，所以别拿一次考试下结论。</p>
     <p><b>其他学校校排 → 市排：</b>各校差别太大，没有通用公式，所以用你自己上次深圳联考（一模、二模、调研考）的校排和市排来推。</p>
     <p><b>市排 → 省排：</b>网上有两套算法，结果不一样，这里取两套之间的范围。</p>
     <p><b>省排 → 高考分：</b>查广东省教育考试院 2026 年的一分一段表，这一步是官方数据。</p>
